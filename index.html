@@ -279,11 +279,19 @@ const el = (tag, attrs = {}, ...kids) => {
   kids.flat(2).forEach(c => e.append(c));
   return e;
 };
+const GOOD_VOICES = ['Samantha', 'Google US English', 'Ava', 'Allison', 'Susan', 'Nicky', 'Microsoft Aria', 'Microsoft Jenny', 'Microsoft Zira'];
+function pickVoice() {
+  const vs = speechSynthesis.getVoices().filter(v => v.lang.replace('_', '-') === 'en-US');
+  return GOOD_VOICES.map(n => vs.find(v => v.name.startsWith(n))).find(Boolean) || null;
+}
+if (window.speechSynthesis) speechSynthesis.getVoices();
 function say(word) {
   if (!window.speechSynthesis) return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(word);
   u.lang = 'en-US'; u.rate = 0.75;
+  const v = pickVoice();
+  if (v) u.voice = v;
   speechSynthesis.speak(u);
 }
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
