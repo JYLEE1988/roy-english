@@ -150,6 +150,15 @@
   .todo th, .todo td { text-align:left; vertical-align:top; }
   .todo td:first-child { white-space:nowrap; }
   .prep { margin:0; padding:12px 18px; border-radius:18px; background:rgba(255,255,255,.12); color:#fff; font-size:15px; line-height:1.5; }
+  .teach { border-radius:18px; background:rgba(255,255,255,.12); color:#fff; font-size:15px; line-height:1.55; padding:0 18px; }
+  .teach summary { font-family:var(--ko); padding:12px 0; cursor:pointer; color:var(--star); }
+  .teach p { margin:0 0 12px; max-width:65ch; }
+  .teach b, .howto b { display:block; font-family:var(--ko); font-weight:400; color:var(--star); }
+  .howto b { color:var(--muted); font-size:14px; }
+  .howto p { margin:0 0 10px; line-height:1.55; max-width:65ch; }
+  .howto h3 { font-size:18px; margin:20px 0 8px; display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; }
+  .howto h3:first-of-type { margin-top:0; }
+  .howto h3 small { font-family:var(--read); color:var(--muted); font-size:14px; }
   .prep b { font-family:var(--ko); font-weight:400; color:var(--star); margin-right:8px; }
   .bonus { display:flex; flex-wrap:wrap; gap:10px; }
   .bonus a, .bonus button { font-family:var(--ko); font-size:17px; text-decoration:none; padding:10px 15px 9px; border-radius:14px; border:0; background:#ffe1d6; color:#8f2a14; cursor:pointer; box-shadow:0 4px 0 #f0b9a8; }
@@ -197,64 +206,89 @@ const RG = 'https://www.readinggate.com/ko/8th/';
 const RG_PRACTICE = 'https://www.readinggate.com/ko/8th/word-practice/eb';
 const RG_SHEET = n => 'https://ozreport.a1edu.com/OZ/WorkSheet.html?args1=EBKB' + String(n).padStart(3, '0');
 
-// [소리, 영상 세트(1=Phonics 1, 2=Phonics 2), 영상 이름, 단어, 구간]
+// [소리, 영상 세트(1=Phonics 1, 2=Phonics 2), 영상 이름, 단어, 종류(r=챈트 복습, n=새 영상, t=소리 쪼개기, m=섞어 읽기), 책(숫자=KB 트랙 1 번호)]
 const DAYS = [
-  ['am / an', 1, 'am/an', ['ham','jam','ram','can','fan','man'], 'r'],
-  ['ag / ad', 1, 'ag/ad', ['bag','tag','wag','dad','sad','mad'], 'r'],
-  ['at / ap', 1, 'at/ap', ['cat','hat','bat','cap','map','nap'], 'r'],
-  ['ed / et', 1, 'ed/et', ['bed','red','fed','pet','net','wet'], 'r'],
-  ['en / ell', 1, 'en/ell', ['hen','ten','pen','bell','sell','well'], 'r'],
-  ['ib / ig', 1, 'ib/ig', ['bib','rib','crib','pig','big','dig'], 'r'],
-  ['id / in', 1, 'id/in', ['kid','lid','hid','pin','fin','win'], 'r'],
-  ['ip / it', 1, 'ip/it', ['lip','zip','hip','sit','hit','kit'], 'r'],
-  ['ot / op', 1, 'ot/op', ['hot','pot','dot','mop','hop','top'], 'r'],
-  ['ob / og', 1, 'ob/og', ['job','sob','cob','dog','log','fog'], 'r'],
-  ['ox / od', 1, 'ox/od', ['fox','box','ox','rod','nod','pod'], 'r'],
-  ['ub / ud', 1, 'ub/ud', ['cub','tub','rub','mud','bud','sub'], 'r'],
-  ['ug / un', 1, 'ug/un', ['bug','hug','mug','sun','run','bun'], 'r'],
-  ['up / ut', 1, 'up/ut', ['cup','pup','up','cut','nut','hut'], 'r'],
-  ['a e i o u', 1, '좋아하는 영상 하나', ['ham','bed','pig','fox','cub','sun'], 'r'],
-  ['a_e', 1, 'ake/ale, ase/ate', ['cake','lake','gate','name','cape','vase'], 'n'],
-  ['e_e / ee', 1, 'ea/ee', ['Pete','these','leaf','sea','bee','feet'], 'n'],
-  ['i_e', 1, 'ice/ide', ['kite','bike','ride','mice','five','nine'], 'n'],
-  ['o_e', 1, 'o_e 영상(목록 뒤쪽)', ['rose','nose','home','bone','rope','note'], 'n'],
-  ['u_e', 1, 'u_e 영상(목록 뒤쪽)', ['flute','cube','tube','mule','cute','June'], 'n'],
-  ['ay / ai', 2, 'ay/ai', ['play','day','say','rain','train','tail'], 'n'],
-  ['oy / oi', 2, 'oy/oi', ['boy','toy','joy','coin','oil','boil'], 'n'],
-  ['ow / ew', 2, 'ew/oo', ['snow','grow','blow','stew','new','few'], 'n'],
-  ['ar / or', 2, 'ar/or', ['car','star','farm','corn','fork','horse'], 'n'],
-  ['bl / cl', 2, 'bl/cl', ['black','blue','block','clap','clock','club'], 'r'],
-  ['br / cr', 2, 'br/cr', ['brick','brush','bread','crab','crib','cross'], 'r'],
-  ['fr / gr / tr', 2, 'dr/fr, gr/tr', ['frog','fresh','grass','green','tree','truck'], 'r'],
-  ['st / sw', 2, 'st/sw', ['stop','star','step','swim','swing','sweet'], 'r'],
-  ['sk / sn / sp', 2, 'sk/sm, sn/sp', ['skip','skate','snake','snack','spin','spoon'], 'r'],
-  ['sh / ch / wh', 2, 'sh/ch, ph/wh', ['ship','shop','chin','chip','whale','white'], 'n'],
-  ['th / ng', 2, 'th/ng', ['thin','bath','this','ring','sing','king'], 'n'],
-  ['ck / nk', 2, 'ck/nk', ['duck','sock','kick','pink','bank','sink'], 'n'],
-  ['kn / wr', 2, 'kn/wr', ['knee','knife','knock','write','wrist','wrap'], 'n'],
-  ['y', 2, 'y', ['sky','fly','cry','happy','baby','funny'], 'n'],
-  ['ie / igh', 2, 'ie/igh', ['pie','tie','lie','night','light','high'], 'n'],
-  ['oa / oe', 2, 'oa/oe', ['boat','goat','soap','road','toe','hoe'], 'n'],
-  ['oo', 2, 'ew/oo', ['moon','food','zoo','spoon','pool','boot'], 'n'],
-  ['ow / ou', 2, 'ow/ou', ['cow','town','brown','house','mouse','cloud'], 'n'],
-  ['ir / ur', 2, 'ir/ur', ['bird','girl','shirt','turn','burn','nurse'], 'n'],
-  ['au / aw', 2, 'au/aw', ['sauce','haul','launch','saw','draw','paw'], 'n']
+  ['bl / cl / fl', 2, 'bl/cl', ['flag','clap','plum','sled','glad','block'], 'r', 25],
+  ['br / cr / dr', 2, 'br/cr', ['crab','drum','brick','dress','crop','bring'], 'r', 26],
+  ['fr / gr / tr', 2, 'dr/fr, gr/tr', ['frog','grin','trip','truck','grass','fresh'], 'r', 27],
+  ['st / sw', 2, 'st/sw', ['stop','step','stick','swim','swing','sweet'], 'r', 28],
+  ['sk / sn / sp', 2, 'sk/sm, sn/sp', ['skip','snap','spin','smell','snack','spot'], 'r', 29],
+  ['-st', 0, '', ['nest','fast','list','just','best','lost'], 't', 'Mouse in the Box'],
+  ['-sk / -sp', 0, '', ['desk','mask','task','ask','crisp','gasp'], 't', 'Dino and Bono'],
+  ['-nd', 0, '', ['hand','sand','pond','wind','bend','stand'], 't', 'Bear and Bird'],
+  ['-nt', 0, '', ['tent','ant','hunt','mint','plant','print'], 't', 'At the Restaurant'],
+  ['-mp', 0, '', ['jump','lamp','camp','bump','stamp','stomp'], 't', "Hannah's Trip"],
+  ['-lt / -ft', 0, '', ['belt','melt','gift','left','soft','lift'], 't', 'Amy Helps Her Mommy'],
+  ['sh', 2, 'sh/ch', ['ship','shop','fish','dish','brush','shell'], 'n', 'My Grandma'],
+  ['ch / wh', 2, 'sh/ch, ph/wh', ['chip','chest','lunch','whale','when','whip'], 'n', 30],
+  ['th', 2, 'th/ng', ['thin','bath','this','that','moth','cloth'], 'n', 'Lazy Daisy'],
+  ['ng / nk', 2, 'th/ng, ck/nk', ['ring','sing','long','pink','bank','drink'], 'n', 'Hiss the Snake'],
+  ['ck', 2, 'ck/nk', ['duck','sock','kick','black','clock','truck'], 'n', "Sophia's Alien"],
+  ['a_e', 1, 'ake/ale, ase/ate', ['cake','lake','gate','flame','plane','snake'], 'n', 16],
+  ['i_e', 1, 'ice/ide', ['kite','bike','five','slide','smile','prize'], 'n', 18],
+  ['o_e', 1, 'o_e 영상(목록 뒤쪽)', ['rose','home','bone','stone','smoke','globe'], 'n', 19],
+  ['u_e', 1, 'u_e 영상(목록 뒤쪽)', ['cube','tube','cute','mule','flute','June'], 'n', 20],
+  ['e_e', 1, 'ea/ee', ['Pete','these','cape','kite','note','cute'], 'n', 17],
+  ['ai / ay', 2, 'ay/ai', ['rain','train','snail','play','stay','tray'], 'n', 21],
+  ['ee / ea', 1, 'ea/ee', ['sleep','green','tree','leaf','beach','dream'], 'n', 'Little Sam'],
+  ['oa / oe', 2, 'oa/oe', ['boat','goat','soap','toast','float','toe'], 'n', 'The Chocolate Cake'],
+  ['ow / ew', 2, 'ew/oo', ['snow','grow','blow','stew','new','flew'], 'n', 23],
+  ['ie / igh', 2, 'ie/igh', ['pie','tie','night','light','bright','flight'], 'n', 'Strawberry Picking'],
+  ['y', 2, 'y', ['sky','fly','cry','happy','funny','sunny'], 'n', 'My Favorite Colors'],
+  ['oo', 2, 'ew/oo', ['moon','spoon','pool','book','foot','cook'], 'n', 'Just Me and Dad'],
+  ['oy / oi', 2, 'oy/oi', ['boy','toy','joy','coin','soil','point'], 'n', 22],
+  ['ow / ou', 2, 'ow/ou', ['cow','brown','clown','house','cloud','shout'], 'n', 'Bee Trouble'],
+  ['ar', 2, 'ar/or', ['car','star','farm','shark','smart','start'], 'n', 24],
+  ['or', 2, 'ar/or', ['corn','fork','horse','storm','short','sport'], 'n', "Connie's Best Friend"],
+  ['ir / ur', 2, 'ir/ur', ['bird','girl','shirt','turn','burn','nurse'], 'n', "Pepper's Prize"],
+  ['er', 0, '', ['her','fern','sister','winter','under','river'], 't', 'The Crab in the Shell'],
+  ['au / aw', 2, 'au/aw', ['saw','draw','paw','straw','sauce','haul'], 'n', 'The Pizza Party'],
+  ['kn / wr', 2, 'kn/wr', ['knee','knife','knock','write','wrist','wrap'], 'n', 'Mind Your Manners, Billy!'],
+  ['ph', 2, 'ph/wh', ['phone','photo','graph','dolphin','elephant','alphabet'], 'n', "Jojo's Trunk"],
+  ['mix 1', 0, '', ['stamp','flake','chest','slide','think','stone'], 'm', "Sunny's Violin"],
+  ['mix 2', 0, '', ['train','sleep','float','bright','cloud','storm'], 'm', 'Brownie and the Dragon'],
+  ['mix 3', 0, '', ['shark','straw','knock','phone','spoon','shirt'], 'm', 'Rainy Day Fun']
 ];
-const STAGE_COLORS = ['#ff7a59', '#f2a900', '#27b3e0', '#9b6cf5', '#19c37d', '#ff5fa8'];
+const STAGE_COLORS = ['#ff7a59', '#f2a900', '#27b3e0', '#9b6cf5', '#19c37d', '#ff5fa8', '#3d8bff'];
 const stageColor = d => STAGE_COLORS[STAGES.findLastIndex(([start]) => start <= d)];
 const STEP_COLORS = ['#ffe08a', '#bfe9ff', '#ffd0c4', '#d9c8ff', '#c4f0da'];
-const STAGES = [[0, '짧은 모음 복습'], [15, '매직 e'], [20, '모음 두 개'], [24, '블렌드 복습'], [29, '두 글자 한 소리'], [34, '모음 두 개 더'], [40, '']];
+const STAGES = [[0, '앞 블렌드 복습'], [5, '끝 블렌드'], [11, '두 글자 한 소리'], [16, '매직 e'], [21, '모음 두 개'], [30, 'r이 붙는 모음'], [34, '남은 소리와 마무리'], [40, '']];
 const stageOf = d => STAGES.filter(([start]) => start <= d).pop()[1];
 const BOOKS = ["Ben's Party","Panda and Hen","The King's Key","Monkey's Cake","The Sailing","The Magic Vase","The Ram's Ham","Dad's New Cap","My Pet, Spider","Ten Hens","The Swimming Pig","A Big Mix","Fox Needs a Mop","The Cub in Mud","Mum's Bun","The Cake on Jake","Pete's Leaf","Mike's Kite","The Rose","The Man's Flute","Jay's Monster","The Boy's Owl","The Snow Stew","Mum And the Horse","Blane's Game","The Brave Bride","The Frog's Crown","The Magic Stew","Jim's Ski Trip","The White Whale"];
+// 단계별 가르치는 법: [무엇인지, 이렇게 알려 주기, 자주 틀리는 곳]
+const TEACH = [
+  ['자음 두 개가 나란히 붙어 있고, 둘 다 자기 소리를 냅니다. fl은 /f/와 /l/을 빠르게 이어 낸 소리예요. 이미 배운 것이라 빨리 읽는 연습이 목적입니다.',
+   '뒤에서부터 붙입니다. flag라면 "lag"를 먼저 읽고, 앞에 f를 붙여 "flag". 카드를 넘기며 3초 안에 읽기 놀이를 해요.',
+   '두 자음 사이에 "으"를 넣어 "프을래그"처럼 읽는 것. 두 소리를 미끄러지듯 붙이게 합니다.'],
+  ['단어 끝에 자음 두 개가 붙어 있습니다. nest는 n-e-s-t, 소리가 네 개예요. 지안이가 지금 배우는 곳입니다.',
+   '엄마가 단어를 천천히 말하면 손가락으로 소리를 하나씩 톡톡 칩니다(nest는 네 번). 그다음 "nes"까지 읽고 t를 붙여 한 번에 읽어요. 쓸 때도 톡톡 친 개수만큼 글자를 씁니다.',
+   '끝에서 두 번째 소리를 빼먹는 것(hand를 had, jump를 jup). n과 m이 특히 잘 빠집니다. 끝에 "으"를 붙여 "네스트"로 읽는 것도 잡아 주세요.'],
+  ['글자 두 개가 만나 새 소리 하나를 냅니다. sh는 s 소리도 h 소리도 아니에요. 블렌드(둘 다 소리 남)와 다른 점입니다.',
+   '카드에서 두 글자 아래에 밑줄 하나를 그어 "한 팀"이라고 알려 줍니다. sh는 "쉿", ch는 기차 "칙칙", th는 혀끝을 이 사이로 살짝 내밀고 바람. ng는 콧소리로 끝내고, ck는 k 소리 하나입니다.',
+   'th를 "ㅅ"나 "ㄷ"로 읽는 것, ng 끝에 "그"를 붙이는 것(sing을 "싱그"). 소리를 쪼갤 때 sh를 s와 h로 나누지 않게 합니다(ship은 소리 세 개).'],
+  ['단어 끝의 e는 소리를 내지 않고, 앞에 있는 모음이 "자기 이름"을 말하게 합니다. cap에 e가 붙으면 cape, kit은 kite, hop은 hope, cub은 cube. 그래서 "마법 e"라고 불러요.',
+   '카드 끝을 손가락으로 가려 "cap"을 읽고, 손가락을 떼며 "cape". e를 붙였다 뗐다 하며 소리가 바뀌는 걸 보여 줍니다. 모음 이름은 알파벳 이름 그대로예요(a 에이, i 아이, o 오우, u 유).',
+   '끝의 e를 "에"로 소리 내는 것(cake를 "케이케"). 짧은 소리 그대로 읽는 것(kite를 kit). "끝에 e 있어?"라고만 물어 스스로 고치게 합니다.'],
+  ['모음 두 개가 붙어 한 소리를 냅니다. ai, ay, ee, ea, oa는 앞 모음이 이름을 말하고 뒤 모음은 조용해요(지안이가 배운 "모음 두 개면 긴 소리"). oo, oy/oi, ow/ou는 규칙이 아니라 새 소리라 통째로 익힙니다.',
+   '두 모음에 밑줄 하나를 긋고 한 덩어리로 읽습니다. rain은 r-ai-n, 소리 세 개. 같은 소리의 다른 철자는 자리로 알려 줘요: ai는 가운데(rain), ay는 끝(play). oy는 끝(boy), oi는 가운데(coin).',
+   '두 모음을 따로따로 읽는 것(rain을 "라인"). oo는 소리가 둘입니다: moon은 길게 "우", book은 짧게. ow도 둘이에요: snow는 "오우", cow는 "아우". 틀리면 다른 소리로 한 번 더 읽어 보게 합니다.'],
+  ['모음 뒤에 r이 오면 모음 소리가 바뀝니다. ar은 "아r"(car), or은 "오r"(corn). er, ir, ur은 철자가 달라도 셋 다 같은 "어r" 소리예요(her, bird, turn).',
+   '모음과 r에 밑줄 하나를 긋고 한 소리로 읽습니다. car는 c-ar, 소리 두 개. 혀를 뒤로 말아 r 소리를 끝까지 내게 해요. er, ir, ur 카드를 섞어 놓고 "소리는 같네!"를 찾게 합니다.',
+   '한국식으로 r을 빼고 읽는 것(car를 "카", bird를 "버드"). 모음을 원래 짧은 소리로 읽는 것(bird를 "비r드").'],
+  ['소리를 안 내는 글자와 남은 소리입니다. kn의 k, wr의 w는 조용해요(knee, write). ph는 f 소리(phone). au와 aw는 입을 크게 벌린 "오" 소리(saw). 마지막 3일은 새 소리 없이 섞어 읽기입니다.',
+   '조용한 글자는 카드에서 연필로 살짝 X 표시를 합니다. 섞어 읽기 날에는 지금까지 카드 중 12장을 뽑아 섞고, 몇 초에 다 읽는지 재요. 막힌 카드는 따로 모아 다음 날 몸풀기에 다시 냅니다.',
+   'knee를 "크니"로 읽는 것, ph를 p로 읽는 것. 섞어 읽기에서 막히면 답을 말해 주지 말고 "밑줄 친 팀이 뭐였지?"로 다시 읽게 합니다.']
+];
 const STAMPS = ['⭐','🦖','🚀','⚽','🦈','🏎️','🤖','🐉','👑','🏆','🎉'];
 const TOTAL = 40;
 
 function plan(d) {
   const [pattern, set, video, words, kind] = DAYS[d];
-  const book = d < 30
-    ? { title: BOOKS[d], label: 'KB 트랙 1 · ' + (d + 1) + '번째 책', sheet: RG_SHEET(d + 1) }
-    : { title: 'KB 트랙 2 · ' + (d - 29) + '번째 책', label: 'RG TRACK에서 KB Reading Track 2를 순서대로', sheet: null };
-  return { isReview: kind === 'r', pattern, words, book,
+  const b = DAYS[d][5];
+  const book = typeof b === 'number'
+    ? { title: BOOKS[b - 1], sheet: RG_SHEET(b) }
+    : { title: b, sheet: null };
+  return { isReview: kind === 'r' || kind === 'm', kind, pattern, words, book, stage: STAGES.findLastIndex(([start]) => start <= d),
     video: 'Phonics ' + set + ' · ' + video, videoUrl: set === 1 ? RG_PHONICS1 : RG_PHONICS2 };
 }
 
@@ -320,11 +354,15 @@ function missions(d) {
     ? { id: 'warm', icon: '⚡', title: '몸풀기: 오늘 단어 카드 구경', sub: '카드 6장을 하나씩 넘기며 같이 읽어 봐요', action: btn('카드 프린트', () => printCards([d])) }
     : { id: 'warm', icon: '⚡', title: '몸풀기: 어제 카드 빨리 읽기', sub: '어제 카드 6장, 몇 초에 다 읽나? 엄마 아빠랑 대결!', action: btn('오늘 카드 프린트', () => printCards([d])) });
 
-  list.push(p.isReview
+  list.push(p.kind === 't'
+    ? { id: 'sound', icon: '👆', title: '소리 쪼개기: ' + p.pattern, sub: '엄마 아빠가 단어를 천천히 말하면 손가락으로 소리를 하나씩 톡톡! 그다음 이어서 읽어요', action: el('span') }
+    : p.kind === 'm'
+    ? { id: 'sound', icon: '🃏', title: '카드 섞어 빨리 읽기', sub: '지금까지 카드 중 12장을 뽑아 섞어요. 몇 초에 다 읽나? 막힌 카드는 따로 모아요', action: el('span') }
+    : p.isReview
     ? { id: 'sound', icon: '🎵', title: '챈트로 소리 복습: ' + p.pattern, sub: 'Phonics Chant에서 같은 소리를 찾아 따라 불러요', action: link(PREK + 'phonics-chant', '챈트 열기') }
     : { id: 'sound', icon: '📺', title: '새 소리 배우기: ' + p.pattern, sub: p.video + ' · 영상 보고 활동', action: link(p.videoUrl, '영상 열기') });
 
-  list.push({ id: 'book', icon: '📖', title: '책 읽어 주기: ' + p.book.title, sub: (d > 0 ? '어제 책 한 번 읽고 → ' : '') + '오늘 책을 듣고, 엄마 아빠에게 읽어 주고, 퀴즈', action: link(RG_TRACK, '책 열기') });
+  list.push({ id: 'book', icon: '📖', title: '책 읽어 주기: ' + p.book.title, sub: (d > 0 ? '어제 책 한 번 읽고 → ' : '') + '오늘 책을 듣고, 엄마 아빠에게 읽어 주고, 퀴즈', action: link(RG + 'library/eb/level/KB', '책 열기') });
 
   list.push([
     { id: 'play', icon: '🕵️', title: '보물찾기', sub: '오늘 카드를 집 안에 숨겨요. 찾아와서 읽으면 성공!', action: el('span') },
@@ -386,7 +424,10 @@ function renderToday(m) {
       el('button', { on: { click: () => { tab = 'game'; viewDay = null; render(); } } }, '🎮 단어 게임'),
       el('a', { href: RG_PRACTICE, target: '_blank' }, '🧠 읽은 책 단어 복습'),
       el('a', { href: PREK + 'nursery-rhyme', target: '_blank' }, '🎶 영어 동요')));
-  m.append(head, el('p', { cls: 'prep' }, el('b', {}, '🧺 엄마 준비'), prep(d).join(' · ')), steps, stampCard, bonus);
+  const tc = TEACH[p.stage];
+  const teach = el('details', { cls: 'teach' }, el('summary', {}, '👩‍🏫 ' + stageOf(d) + ', 이렇게 알려 주세요'),
+    el('p', {}, el('b', {}, '무엇'), tc[0]), el('p', {}, el('b', {}, '방법'), tc[1]), el('p', {}, el('b', {}, '자주 틀리는 곳'), tc[2]));
+  m.append(head, el('p', { cls: 'prep' }, el('b', {}, '🧺 엄마 준비'), prep(d).join(' · ')), teach, steps, stampCard, bonus);
 }
 
 function confetti() {
@@ -481,8 +522,9 @@ function nextRound() { if (!game) return; game.round++; setupRound(); render(); 
 function renderPlan(m) {
   const tips = [
     '하루 20분. 길게 한 번보다 짧게 자주가 낫습니다. 쉬는 날이 있어도 다음 Day부터 이어 가면 됩니다.',
-    '처음 15일은 아는 소리를 쉬운 책으로 복습해 읽는 속도를 붙이고, 그 뒤에 매직 e와 모음 조합으로 넘어갑니다.',
-    '그날의 소리는 그날 책에 맞췄습니다. 게임에는 전날 단어가 섞여 나와 복습이 됩니다.',
+    '지안이 진도에 맞춰 앞 블렌드 복습 5일로 시작해 끝 블렌드, 두 글자 한 소리, 매직 e, 모음 두 개 순서로 올라갑니다. 짧은 모음 책(KB 1~15번)은 뺐습니다.',
+    '소리 책(Phonics Readers 16~30번)이 있는 15일은 그날 소리와 책을 맞췄고, 나머지 25일은 이야기책(Sight Words Readers)을 순서대로 읽습니다. 게임에는 전날 단어가 섞여 나와 복습이 됩니다.',
+    '막혔을 때는 세 단계로: 소리를 하나씩 짚기 → 이어 붙이기 → 한 번 더 빨리 읽기.',
     '책은 아이가 소리 내어 읽게 하고, 막히면 답을 알려 주기보다 "첫 소리가 뭐였지?"로 다시 읽게 합니다.',
     '쓸 때는 단어를 말하면서 쓰게 합니다. 글씨 모양보다 소리와 글자를 잇는 게 목적입니다.',
     '도장 5개마다 용돈입니다. 도장판의 💰를 누르면 "받았어요"로 바뀝니다. 잘못 찍은 도장은 그날 화면의 "도장 취소"로 지웁니다.',
@@ -495,7 +537,7 @@ function renderPlan(m) {
   const tbl = (head, body) => el('div', { cls: 'table-wrap' }, el('table', {}, el('tr', {}, head.map(h => el('th', {}, h))), body.map(r => el('tr', {}, r.map(c => el('td', {}, c))))));
   const todo = el('div', { cls: 'card todo' }, el('h2', {}, '엄마가 할 일'),
     el('h3', {}, '시작 전에 한 번'), ul([
-      '첫 단계 단어 카드를 뽑아 자르기 (아래 "단어 카드 한꺼번에 뽑기", 짧은 모음 복습은 90장)',
+      '첫 단계 단어 카드를 뽑아 자르기 (아래 "단어 카드 한꺼번에 뽑기", 앞 블렌드 복습은 30장)',
       '아래 "용돈 설정"에서 금액 정하기',
       'Chrome에서 리딩게이트에 로그인해 두기']),
     el('h3', {}, '매일 시작 전 2~3분'), ul([
@@ -503,8 +545,8 @@ function renderPlan(m) {
       '어제 카드와 오늘 카드 꺼내 두기']),
     el('h3', {}, '매일 20분 동안'), tbl(['미션', '엄마가 하는 일'], [
       ['몸풀기', '어제 카드를 넘겨 주며 시간 재기. 한 번은 엄마도 읽어서 대결하기'],
-      ['소리', '그날 영상이나 챈트를 찾아 틀어 주기. 챈트는 같이 따라 부르기'],
-      ['책', '읽는 걸 들어 주기. 막히면 답을 말하지 말고 "첫 소리가 뭐였지?"로 다시 읽게 하기'],
+      ['소리', '그날 영상이나 챈트를 찾아 틀어 주기. 영상이 없는 날은 단어를 천천히 말해 주고 같이 소리 쪼개기. 방법은 아래 "소리별 가르치는 법"'],
+      ['책', 'LIBRARY의 KB 목록에서 그날 책 제목을 찾아 열기. 읽는 걸 들어 주기. 막히면 답을 말하지 말고 "첫 소리가 뭐였지?"로 다시 읽게 하기'],
       ['놀이 · 쓰기', '날마다 다름 (아래 표)']]),
     el('h3', {}, '날마다 바뀌는 부분 (5일마다 반복)'), tbl(['날', '놀이에서', '쓰기에서'], [
       ['Day 1, 6, 11…', '카드 6장을 집 안에 숨기기', '말하면서 쓰는지 봐 주기'],
@@ -515,8 +557,12 @@ function renderPlan(m) {
     el('h3', {}, '끝나고'), ul([
       '미션 체크와 도장은 지안이가 직접 누르게 하기',
       '도장 5개째 날에는 용돈을 주고, 도장판에서 💰를 눌러 "받았어요"로 바꾸기']),
-    el('h3', {}, '단계가 바뀔 때 (40일 중 다섯 번)'), ul([
+    el('h3', {}, '단계가 바뀔 때 (40일 중 여섯 번)'), ul([
       '다음 단계 카드를 뽑아 자르기. 전날 "🧺 엄마 준비" 줄에 알림이 뜹니다']));
+  const howto = el('div', { cls: 'card howto' }, el('h2', {}, '소리별 가르치는 법'),
+    STAGES.slice(0, -1).map(([start, name], i) => [
+      el('h3', {}, name, el('small', {}, 'Day ' + (start + 1) + '~' + STAGES[i + 1][0] + ' · ' + [...new Set(DAYS.slice(start, STAGES[i + 1][0]).map(x => x[0]))].join(', '))),
+      el('p', {}, el('b', {}, '무엇'), TEACH[i][0]), el('p', {}, el('b', {}, '방법'), TEACH[i][1]), el('p', {}, el('b', {}, '자주 틀리는 곳'), TEACH[i][2])]));
   const rows = [];
   for (let d = 0; d < TOTAL; d++) {
     const p = plan(d);
@@ -524,7 +570,7 @@ function renderPlan(m) {
     rows.push(el('tr', {}, el('td', {}, 'Day ' + (d + 1)), el('td', { cls: 'en' }, p.pattern + (p.isReview ? ' (복습)' : '')), el('td', {}, missions(d)[3].title), el('td', { cls: 'en' }, p.book.title),
       el('td', {}, p.book.sheet ? el('a', { href: p.book.sheet, target: '_blank' }, '워크시트') : '')));
   }
-  m.append(todo,
+  m.append(todo, howto,
     el('div', { cls: 'card' }, el('h2', {}, '부모 가이드'), el('ul', { cls: 'tips' }, tips.map(t => el('li', {}, t)))),
     el('div', { cls: 'card' }, el('h2', {}, '용돈 설정'), el('label', {}, '도장 5개마다 ',
       el('input', { type: 'number', min: '0', step: '100', value: String(state.reward.amount), style: 'font:inherit;width:110px;padding:6px', on: { change: e => { state.reward.amount = Math.max(0, Number(e.target.value) || 0); save(); render(); } } }), ' 원')),
